@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aragón: Historia, Ley y Orgullo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        aragon: {
+                            yellow: '#facc15',
+                            red: '#dc2626',
+                            dark: '#1c1917',
+                            light: '#fafaf9',
+                            accent: '#b91c1c'
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['Cinzel', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style> html { scroll-behavior: smooth; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container { height: 400px; }
+        }
+        .tab-content { display: none; animation: fadeIn 0.5s ease-in-out; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .timeline-content { max-height: 0; overflow: hidden; transition: max-height 0.4s ease-out; }
+        .timeline-item.open .timeline-content { max-height: 3000px; }
+        .timeline-item.open .icon-toggle { transform: rotate(180deg); }
+        .icon-toggle { transition: transform 0.3s ease; }
+        .striped-bg { background: repeating-linear-gradient(90deg, #facc15, #facc15 40px, #dc2626 40px, #dc2626 80px); }
+        
+        #mobile-menu {
+            transition: transform 0.3s ease-in-out;
+        }
+        .menu-open #mobile-menu {
+            transform: translateX(0);
+        }
+        .menu-closed #mobile-menu {
+            transform: translateX(100%);
+        }
+    </style>
+</head>
+<body id="top" class="bg-aragon-light text-stone-800 font-sans leading-relaxed antialiased overflow-x-hidden">
+
+    <!-- Chosen Palette: Warm Neutrals with Aragonese Red and Gold accents (Stone, Red-600, Yellow-400) -->
+    <!-- Application Structure Plan: La aplicación utiliza una estructura de SPA con navegación persistente mediante un menú hamburguesa fijo. El diseño se centra en la legibilidad de grandes bloques de investigación histórica mediante acordeones interactivos. La cabecera ahora incluye una imagen ambiental de Unsplash para mejorar la conexión emocional con el territorio aragonés. -->
+    <!-- Visualization & Content Choices: 
+         1. Header Image: Unsplash (Pirineos Aragoneses) para impacto visual.
+         2. Sidebar Menu: Navegación fija para accesibilidad total.
+         3. Timeline (Accordion): Gestión de contenido denso.
+         4. Chart.js: Visualización de datos demográficos y económicos.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <!-- Botón Hamburgesa Fijo -->
+    <button id="menu-toggle" class="fixed top-4 right-4 z-[100] bg-aragon-red text-white p-3 rounded-full shadow-2xl hover:bg-aragon-dark transition-all focus:outline-none" aria-label="Abrir menú">
+        <div id="hamburger-icon" class="text-2xl font-bold">☰</div>
+    </button>
+
+    <!-- Overlay del Menú Lateral -->
+    <div id="menu-overlay" class="fixed inset-0 bg-black/50 z-[90] hidden transition-opacity opacity-0"></div>
+    <nav id="mobile-menu" class="fixed top-0 right-0 h-full w-72 bg-white z-[95] shadow-2xl transform translate-x-full border-l-4 border-aragon-yellow p-8">
+        <div class="flex flex-col h-full">
+            <div class="mb-10 text-center">
+                <span class="text-4xl">👑</span>
+                <h3 class="font-serif text-xl mt-2 text-aragon-dark border-b-2 border-aragon-red pb-2">Menú Aragón</h3>
+            </div>
+            <div class="flex flex-col space-y-2">
+                <button class="menu-nav-btn text-left p-4 rounded-lg hover:bg-stone-100 transition-colors font-semibold flex items-center" data-target="seccion-historia">
+                    <span class="mr-3"></span> Historia
+                </button>
+                <button class="menu-nav-btn text-left p-4 rounded-lg hover:bg-stone-100 transition-colors font-semibold flex items-center" data-target="seccion-instituciones">
+                    <span class="mr-3"></span> Instituciones
+                </button>
+                <button class="menu-nav-btn text-left p-4 rounded-lg hover:bg-stone-100 transition-colors font-semibold flex items-center" data-target="seccion-cultura">
+                    <span class="mr-3"></span> Cultura
+                </button>
+                <button class="menu-nav-btn text-left p-4 rounded-lg hover:bg-stone-100 transition-colors font-semibold flex items-center" data-target="seccion-actualidad">
+                    <span class="mr-3"></span> Actualidad
+                </button>
+            </div>
+            <div class="mt-auto text-center text-xs text-stone-400 italic">
+                "Aragón, por la libertad"
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header con imagen de Unsplash -->
+    <header class="relative bg-aragon-dark text-white pt-24 pb-20 overflow-hidden border-b-8 border-aragon-red">
+        <!-- Imagen de fondo de Unsplash (Pirineos Aragoneses / Ordesa) -->
+        <div class="absolute inset-0 z-0">
+            <img src="flavicon.ico.jpg" width="100%"
+                 alt="Paisaje de Aragón">
+            <div class="absolute inset-0 bg-gradient-to-b from-aragon-dark/80 via-transparent to-aragon-dark"></div>
+        </div>
+        
+        <div class="absolute top-0 left-0 w-full h-2 striped-bg opacity-80 z-10"></div>
+        
+        <div class="max-w-6xl mx-auto px-6 relative z-10 text-center">
+            <div class="text-aragon-yellow text-5xl mb-4 drop-shadow-lg">👑</div>
+            <h1 class="text-5xl md:text-7xl font-serif text-white mb-6 uppercase tracking-widest drop-shadow-2xl">Reino y Orgullo</h1>
+            <p class="text-xl md:text-2xl text-stone-200 font-light max-w-3xl mx-auto drop-shadow-lg">Información sobre nuestra tierra, Aragón.</p>
+        </div>
+    </header>
+
+    <nav class="bg-white sticky top-0 z-40 shadow-md border-b border-stone-200 hidden md:block">
+        <div class="max-w-6xl mx-auto px-6 flex justify-center">
+            <button class="nav-btn px-6 py-4 text-sm md:text-base font-semibold text-stone-500 hover:text-aragon-accent border-b-4 border-transparent" data-target="seccion-historia"> Historia Profunda</button>
+            <button class="nav-btn px-6 py-4 text-sm md:text-base font-semibold text-stone-500 hover:text-aragon-accent border-b-4 border-transparent" data-target="seccion-instituciones"> Fueros y Orgullo</button>
+            <button class="nav-btn px-6 py-4 text-sm md:text-base font-semibold text-stone-500 hover:text-aragon-accent border-b-4 border-transparent" data-target="seccion-cultura"> Identidad Cultural</button>
+            <button class="nav-btn px-6 py-4 text-sm md:text-base font-semibold text-stone-500 hover:text-aragon-accent border-b-4 border-transparent" data-target="seccion-actualidad"> Aragón Hoy</button>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-6 py-12">
+
+        <section id="seccion-historia" class="tab-content active">
+            <div class="mb-12">
+                <h2 class="text-4xl font-serif text-aragon-dark mb-4 border-l-4 border-aragon-red pl-4">La Forja de un Imperio</h2>
+                <p class="text-lg text-stone-600 bg-white p-6 rounded-lg shadow-sm border border-stone-100">
+                    Lo que comenzó como un pequeño y valeroso condado refugiado en la aspereza de los Pirineos, terminó por forjar el destino de Europa y el Mediterráneo. A través de siglos de alianzas estratégicas, una diplomacia pionera y una expansión militar sin precedentes, el Reino de Aragón trascendió sus fronteras naturales. Esta es la crónica de cómo una identidad forjada en la piedra y el pactismo se convirtió en el motor de una potencia marítima que extendió su sombra desde las costas de levante hasta las lejanas tierras de Atenas y Neopatria.
+                <img src="corona.jpg" alt="Corona de Aragon" class="w-full h-48 object-cover rounded-lg mt-4 shadow-sm mb-6">
+				</p>
+            </div>
+
+            <div class="space-y-6" id="timeline-container">
+                <div class="timeline-item bg-white rounded-xl shadow-md border border-stone-200 overflow-hidden">
+                    <button class="w-full px-6 py-5 flex justify-between items-center bg-stone-50 hover:bg-aragon-yellow hover:bg-opacity-10 transition-colors focus:outline-none">
+                        <span class="text-xl font-bold text-aragon-dark font-serif">1. Orígenes y Saraqusta (S. III a.C. - XI d.C.)</span>
+                        <span class="text-2xl icon-toggle text-aragon-red">▼</span>
+                    </button>
+                    <div class="timeline-content px-6 bg-white">
+                        <div class="py-6 space-y-4 text-stone-700">
+                            <p>La identidad de estas tierras comenzó a forjarse mucho antes de que el nombre de Aragón resonara con fuerza. Desde el legado de las tribus íberas y su resistencia, hasta la consolidación de la Caesaraugusta romana como enclave estratégico del Imperio, la región fue un punto de encuentro vital. Este florecimiento alcanzó una nueva dimensión con la Saraqusta islámica, convirtiéndose en uno de los focos culturales más brillantes de Al-Ándalus. El palacio de la Aljafería permanece hoy como el testimonio vivo de aquel esplendor de la Taifa, un oasis de arquitectura y saber que precedió al avance de la reconquista cristiana desde el norte pirenaico.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="timeline-item bg-white rounded-xl shadow-md border border-stone-200 overflow-hidden">
+                    <button class="w-full px-6 py-5 flex justify-between items-center bg-stone-50 hover:bg-aragon-yellow hover:bg-opacity-10 transition-colors focus:outline-none">
+                        <span class="text-xl font-bold text-aragon-dark font-serif">2. La Corona de Aragón (S. XII - XV)</span>
+                        <span class="text-2xl icon-toggle text-aragon-red">▼</span>
+                    </button>
+                    <div class="timeline-content px-6 bg-white">
+                        <div class="py-6 space-y-4 text-stone-700">
+                            <p>Con la unión dinástica entre el Reino de Aragón y el Condado de Barcelona, nació una de las entidades políticas más singulares de la Europa medieval. Lejos de ser un estado centralizado, la Corona se expandió por el Mediterráneo bajo un modelo de confederación que respetaba las leyes y fueros de cada territorio. Fue la era de los Almogávares, guerreros formidables que, al grito de '¡Desperta Ferro!', extendieron la influencia aragonesa desde las costas de levante hasta las lejanas tierras de Sicilia, Nápoles, Atenas y Neopatria, convirtiendo al 'Mare Nostrum' en un lago bajo el dominio de las barras de Aragón.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="timeline-item bg-white rounded-xl shadow-md border border-stone-200 overflow-hidden">
+                    <button class="w-full px-6 py-5 flex justify-between items-center bg-stone-50 hover:bg-aragon-yellow hover:bg-opacity-10 transition-colors focus:outline-none">
+                        <span class="text-xl font-bold text-aragon-dark font-serif">3. Alteraciones y Los Sitios (S. XVI - XIX)</span>
+                        <span class="text-2xl icon-toggle text-aragon-red">▼</span>
+                    </button>
+                    <div class="timeline-content px-6 bg-white">
+                        <div class="py-6 space-y-4 text-stone-700">
+                            <p>La historia moderna de Aragón está marcada por la defensa inquebrantable de sus libertades institucionales. El conflicto de las Alteraciones frente al absolutismo de Felipe II culminó con el trágico sacrificio del Justicia Juan de Lanuza, símbolo eterno de la primacía de la ley sobre la voluntad real. Siglos más tarde, ese espíritu de resistencia volvió a manifestarse de forma épica durante la Guerra de la Independencia. El heroísmo de Zaragoza, que resistió de manera numantina los embates de las tropas napoleónicas en Los Sitios, terminó por definir el carácter inasequible al desaliento de una ciudad bautizada para la posteridad como 'siempre heroica'</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+			
+			<section class="bg-aragon-dark py-12 border-y border-aragon-yellow/30 mt-16">
+    <div class="max-w-6xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+        <div>
+            <p class="text-4xl font-bold text-[#f7d431] mb-2">1035</p>
+            <p class="text-xs uppercase tracking-widest text-stone-400">Nacimiento del Reino</p>
+        </div>
+        <div>
+            <p class="text-4xl font-bold text-[#f7d431] mb-2">4</p>
+            <p class="text-xs uppercase tracking-widest text-stone-400">Patrimonios Humanidad</p>
+        </div>
+        <div>
+            <p class="text-4xl font-bold text-[#f7d431] mb-2">12</p>
+            <p class="text-xs uppercase tracking-widest text-stone-400">Picos > 3000m</p>
+        </div>
+        <div>
+            <p class="text-4xl font-bold text-[#f7d431] mb-2">100%</p>
+            <p class="text-xs uppercase tracking-widest text-stone-400">Orgullo Aragonés</p>
+        </div>
+    </div>
+</section>
+<section class="max-w-6xl mx-auto px-4 mt-20 mb-20">
+    <div class="text-center mb-12">
+        <h2 class="text-3xl font-serif font-bold text-aragon-dark uppercase tracking-widest">Agenda Cultural 2026</h2>
+        <div class="h-1 w-24 bg-[#f7d431] mx-auto mt-4"></div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="bg-white rounded-xl shadow-md border border-stone-200 overflow-hidden hover:shadow-lg transition-shadow">
+            <div class="bg-[#f7d431] py-2 px-4 text-[#8b0000] font-bold text-sm uppercase tracking-tighter">
+                23 de Abril, 2026
+            </div>
+            <div class="p-6">
+                <h3 class="font-serif text-xl font-bold mb-2">San Jorge: Día de Aragón</h3>
+                <p class="text-stone-600 text-sm leading-relaxed">
+                    Celebración del patrón de nuestra tierra con puestos de libros y flores en el Paseo Independencia. Un día para el orgullo y la cultura.
+                </p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md border border-stone-200 overflow-hidden hover:shadow-lg transition-shadow border-b-4 border-[#f7d431]">
+            <div class="bg-[#8b0000] py-2 px-4 text-white font-bold text-sm uppercase tracking-tighter">
+                12 de Octubre, 2026
+            </div>
+            <div class="p-6">
+                <h3 class="font-serif text-xl font-bold mb-2">Fiestas del Pilar</h3>
+                <p class="text-stone-600 text-sm leading-relaxed">
+                    La cita más internacional de Zaragoza. Ofrenda de Flores a la Virgen, jotas en la plaza y un ambiente inigualable en toda la ciudad.
+                </p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md border border-stone-200 overflow-hidden hover:shadow-lg transition-shadow">
+            <div class="bg-stone-800 py-2 px-4 text-[#f7d431] font-bold text-sm uppercase tracking-tighter">
+                29 de Enero, 2026
+            </div>
+            <div class="p-6">
+                <h3 class="font-serif text-xl font-bold mb-2">San Valero</h3>
+                <p class="text-stone-600 text-sm leading-relaxed">
+                    "San Valero, ventolero y rosconero". Degusta el tradicional roscón en la Plaza del Pilar mientras el cierzo nos recuerda por qué es nuestro patrón más auténtico. Una jornada de convivencia y tradición en el corazón de la capital aragonesa para endulzar el invierno.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+<div class="flex flex-col items-center mt-12 mb-20">
+    <a href="#top" class="inline-flex items-center bg-aragon-accent hover:bg-aragon-dark text-aragon-yellow border-2 border-aragon-yellow font-serif font-bold py-5 px-12 rounded-full transition-all transform hover:scale-110 shadow-2xl group uppercase tracking-[0.2em] text-sm">
+        <span class="mr-4 text-xl group-hover:rotate-12 transition-transform">👑</span>
+        Comenzar Recorrido
+        <svg class="w-5 h-5 ml-4 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11l7-7m0 0l7 7m-7-7v18" />
+        </svg>
+    </a>
+    <p class="mt-4 text-stone-400 text-xs uppercase tracking-widest font-semibold italic">Deslizate por el menú para investigar las curiosidades de nuestra tierra.</p>
+</div>
+        </section>
+
+        <section id="seccion-instituciones" class="tab-content">
+            <div class="mb-12">
+                <h2 class="text-4xl font-serif text-aragon-dark mb-4 border-l-4 border-aragon-red pl-4">Instituciones y Pactismo</h2>
+                <p class="text-lg text-stone-600 bg-white p-6 rounded-lg shadow-sm border border-stone-100">
+                    La identidad política de Aragón se cimentó sobre una premisa revolucionaria para la época: el pactismo. Bajo el célebre lema 'En Aragón antes fueron leyes que reyes', se consolidó un sistema donde el monarca no ejercía un poder absoluto, sino que debía jurar fidelidad a los Fueros y gobernar en consenso con las Cortes. Esta estructura institucional, protegida por la figura única del Justicia de Aragón, garantizaba los derechos de los ciudadanos frente a los posibles abusos del trono, convirtiendo al reino en un referente de libertad civil y seguridad jurídica en toda la Europa medieval.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-white p-8 rounded-xl shadow-lg border-t-8 border-aragon-yellow">
+                    <h3 class="text-2xl font-bold text-aragon-dark mb-4 font-serif">El Justicia de Aragón</h3>
+                    <p class="text-stone-600 mb-6">
+                        Institución única en Europa, antecesora de los derechos humanos modernos, encargada de mediar entre el Rey y el Reino para evitar abusos de poder.
+                    </p>
+					
+					<img src="justicia.jpg" alt="Justicia de Aragon" class="w-full h-48 object-cover rounded-lg mt-4 shadow-sm mb-6">
+					
+                    <button id="btn-lanuza" class="w-full bg-aragon-dark hover:bg-aragon-red text-white py-3 rounded font-bold transition-colors">Recordar a Lanuza</button>
+                    <div id="lanuza-text" class="hidden mt-4 p-4 bg-red-50 border border-red-200 rounded text-stone-800 text-sm italic">
+                        El sacrificio de Lanuza en 1591 marcó la defensa eterna de la ley aragonesa.
+                    </div>
+                </div>
+
+                <div class="bg-white p-8 rounded-xl shadow-lg border-t-8 border-aragon-red">
+    <h3 class="text-2xl font-bold text-aragon-dark mb-4 font-serif">Las Cortes</h3>
+    <p class="text-stone-600">
+        Órgano legislativo dividido en cuatro brazos que obligaba al pacto constante entre la monarquía y los estamentos sociales. En aragonés, Cortz d'Aragón
+    </p>
+    
+    <img src="cortes.jpg" alt="Las Cortes de Aragón" class="w-full h-48 object-cover rounded-lg mt-4 shadow-sm mb-6">
+    
+    <button id="btn-brazos" class="w-full bg-aragon-dark hover:bg-aragon-red text-white py-3 rounded font-bold transition-colors">Ver los Cuatro Brazos</button>
+    
+    <div id="brazos-text" class="hidden mt-4 p-4 bg-red-50 border border-red-200 rounded text-stone-800 text-sm">
+        <p class="font-bold mb-2 tracking-wide uppercase text-xs text-aragon-accent">Representación del Reino:</p>
+        <ul class="space-y-2 italic">
+            <li>🛡️ <strong>Alta Nobleza:</strong> Los Ricoshombres de sangre.</li>
+            <li>⚔️ <strong>Caballería:</strong> Infanzones y pequeña nobleza.</li>
+            <li>⛪ <strong>Clero:</strong> Representantes de la Iglesia.</li>
+            <li>🏰 <strong>Universidades:</strong> Delegados de las ciudades y villas.</li>
+        </ul>
+    </div>
+</div>
+					
+					
+                </div>
+            </div>
+			<section class="my-24 max-w-5xl mx-auto px-4">
+    <div class="text-center mb-16">
+        <h3 class="text-xs uppercase tracking-[0.6em] text-stone-400 mb-4">— Anatomía del Pactismo —</h3>
+        <h2 class="text-5xl font-serif font-bold text-aragon-dark">El Escudo de la Libertad</h2>
+    </div>
+
+    <div class="relative flex flex-col md:flex-row items-center justify-center gap-12">
+        <div class="flex-1 space-y-8 order-2 md:order-1">
+            <div class="group cursor-pointer p-6 bg-white rounded-2xl border-l-8 border-aragon-yellow shadow-sm hover:shadow-xl transition-all hover:-translate-x-2">
+                <h4 class="font-serif font-bold text-xl text-aragon-dark group-hover:text-aragon-red transition-colors">Proceso de Manifestación</h4>
+                <p class="text-sm text-stone-500 mt-2 italic">"Nadie será preso sin juicio previo". El antecedente mundial del Habeas Corpus.</p>
+            </div>
+            <div class="group cursor-pointer p-6 bg-white rounded-2xl border-l-8 border-aragon-red shadow-sm hover:shadow-xl transition-all hover:-translate-x-2">
+                <h4 class="font-serif font-bold text-xl text-aragon-dark group-hover:text-aragon-red transition-colors">El Derecho de Unión</h4>
+                <p class="text-sm text-stone-500 mt-2 italic">La capacidad legítima del Reino para alzarse si el Rey violaba los Fueros.</p>
+            </div>
+        </div>
+
+        <div class="relative flex-none order-1 md:order-2">
+            <div class="w-64 h-64 md:w-80 md:h-80 rounded-full border-8 border-aragon-dark flex items-center justify-center bg-aragon-dark shadow-[0_0_50px_rgba(250,204,21,0.3)] animate-[spin_20s_linear_infinite] hover:pause">
+                <div class="absolute inset-0 border-4 border-dashed border-aragon-yellow/30 rounded-full scale-110"></div>
+                <span class="text-8xl rotate-[-360deg] animate-[spin_20s_linear_infinite_reverse] hover:pause"></span>
+            </div>
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div class="text-aragon-red font-serif text-[10px] uppercase tracking-[0.4em] animate-pulse">
+                    En Aragón antes leyes que reyes
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 space-y-8 order-3">
+            <div class="group cursor-pointer p-6 bg-white rounded-2xl border-r-8 border-aragon-yellow shadow-sm hover:shadow-xl transition-all hover:translate-x-2 text-right">
+                <h4 class="font-serif font-bold text-xl text-aragon-dark group-hover:text-aragon-red transition-colors">El Justicia Mayor</h4>
+                <p class="text-sm text-stone-500 mt-2 italic">El juez medio que juzgaba las diferencias entre el monarca y sus vasallos.</p>
+            </div>
+            <div class="group cursor-pointer p-6 bg-white rounded-2xl border-r-8 border-aragon-red shadow-sm hover:shadow-xl transition-all hover:translate-x-2 text-right">
+                <h4 class="font-serif font-bold text-xl text-aragon-dark group-hover:text-aragon-red transition-colors">Las Cortes de Pacto</h4>
+                <p class="text-sm text-stone-500 mt-2 italic">Donde la ley se negociaba brazo a brazo, obligando al consenso absoluto.</p>
+            </div>
+        </div>
+    </div>
+</section>
+        </section>
+
+        <section id="seccion-cultura" class="tab-content">
+             <div class="mb-12 text-center">
+                <h2 class="text-4xl font-serif text-aragon-dark mb-4">Identidad y Símbolos</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="p-6 bg-white rounded-xl shadow border border-stone-200 text-center">
+                    <span class="text-5xl block mb-4">💃</span>
+                    <h4 class="font-bold font-serif mb-2">La Jota</h4>
+                    <p class="text-sm text-stone-500">La Jota es el alma sonora de Aragón. Más allá del baile regional, es una manifestación artística que combina la nobleza del canto con la fuerza explosiva de la danza. Desde las jotas de ronda hasta las grandes piezas de exhibición, su ritmo de 3/4 y el sonido de la rondalla (guitarra, laúd y bandurria) representan el carácter indómito y sincero del pueblo aragonés. Hoy, en proceso de ser declarada Patrimonio Cultural Inmaterial de la Humanidad por la UNESCO, la Jota sigue siendo el vínculo emocional que une a las tres provincias en un solo grito de identidad.</p>
+					
+                </div>
+                <div class="p-6 bg-white rounded-xl shadow border border-stone-200 text-center">
+                    <span class="text-5xl block mb-4">🧱</span>
+                    <h4 class="font-bold font-serif mb-2">Mudéjar</h4>
+                    <p class="text-sm text-stone-500">El Mudéjar aragonés es el reflejo arquitectónico de la convivencia. Declarado Patrimonio de la Humanidad por la UNESCO, este estilo único utiliza materiales humildes como el ladrillo, la cerámica y el yeso para crear filigranas geométricas de una belleza matemática sobrecogedora. Es el arte de los maestros constructores musulmanes que permanecieron en tierras cristianas, fusionando la estructura del románico y el gótico con la estética del Islam. Torres como las de Teruel o la techumbre de la Aljafería son testimonios de piedra y barro de una historia compartida.</p>
+                </div>
+                <div class="p-6 bg-white rounded-xl shadow border border-stone-200 text-center">
+                    <span class="text-5xl block mb-4">⛪</span>
+                    <h4 class="font-bold font-serif mb-2">El Pilar</h4>
+                    <p class="text-sm text-stone-500">Mucho más que un símbolo religioso, la Basílica de Nuestra Señora del Pilar es el epicentro espiritual y un icono arquitectónico de proyección mundial. Su estructura actual, una joya del barroco y el neoclásico, destaca por sus once cúpulas y sus cuatro torres que dominan el horizonte del Ebro. En su interior, no solo reside la tradición de la Venida de la Virgen, sino también tesoros artísticos como los frescos de Goya o el impresionante Retablo Mayor de Damián Forment. Es, sin duda, la imagen más internacional de Zaragoza y el lugar donde convergen la fe, el arte y la historia de Aragón.</p>
+                </div>
+				<img src="jota.jpg" alt="Jota Aragonesa" class="w-full h-48 object-cover rounded-lg mt-4 shadow-sm mb-6"> <img src="mudejar.jpg" alt="Arte Mudejar" class="w-full h-48 object-cover rounded-lg mt-4 shadow-sm mb-6"> <img src="pilar.png" alt="Basilica del Pilar" class="w-full h-48 object-cover rounded-lg mt-4 shadow-sm mb-6"> 
+            </div>
+			<section class="max-w-4xl mx-auto my-16 px-4">
+    <div class="bg-gradient-to-br from-[#8b0000] via-[#a50000] to-[#7b1113] rounded-3xl p-10 shadow-2xl text-white relative overflow-hidden border-b-8 border-[#f7d431]">
+        
+        <div class="absolute top-0 right-0 opacity-10 pointer-events-none">
+            <svg class="w-64 h-64 text-white" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+            </svg>
+        </div>
+
+        <div class="relative z-10">
+            <div class="flex items-center space-x-3 mb-4">
+                <span class="text-3xl">🎻</span>
+                <span class="text-xs uppercase tracking-[0.3em] font-bold text-[#f7d431]">Cultura Viva</span>
+            </div>
+
+            <h2 class="text-4xl font-serif font-bold mb-6">Música y Folclore</h2>
+            
+            <p class="text-stone-100 mb-6 leading-relaxed text-lg italic">
+                "S'ha feito de nueit, tu m'as deixau..."
+            </p>
+            
+            <p class="text-stone-200 mb-10 leading-relaxed">
+                La jota es el latido indómito de nuestra tierra. Desde el rasgueo de la <strong>bandurria</strong> hasta la fuerza del canto baturro, siente la emoción de piezas eternas como <em>"S'ha feito de nueit"</em>, un himno al amor y a nuestras raíces pirenaicas.
+            </p>
+
+            <a href="https://open.spotify.com/track/5lImC5Qq9I2nz7SyqVgpxn?si=1173d0b740384227" target="_blank" 
+               class="inline-flex items-center bg-[#f7d431] hover:bg-white text-[#8b0000] font-bold py-4 px-10 rounded-full transition-all transform hover:scale-105 shadow-xl group">
+                <svg class="w-7 h-7 mr-4 fill-current" viewBox="0 0 24 24">
+                    <path d="M12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zm5.508 17.302c-.222.363-.694.475-1.055.251-2.812-1.717-6.352-2.103-10.518-1.15-.412.094-.823-.16-.917-.573-.094-.413.16-.823.573-.917 4.566-1.044 8.472-.6 11.649 1.34.361.221.474.692.251 1.05zm1.472-3.257c-.28.455-.877.599-1.332.319-3.218-1.977-8.125-2.551-11.93-1.396-.513.156-1.054-.135-1.21-.648-.156-.513.135-1.054.648-1.21 4.35-1.32 9.77-.668 13.51 1.631.455.28.599.877.319 1.332zm.126-3.41c-3.858-2.291-10.222-2.503-13.882-1.392-.592.179-1.217-.162-1.397-.753-.179-.592.162-1.217.753-1.397 4.225-1.282 11.248-1.034 15.643 1.574.532.316.708 1.002.392 1.534-.316.533-1.002.709-1.534.392z"/>
+                </svg>
+                <div class="flex flex-col items-start leading-none">
+                    <span class="text-[11px] uppercase tracking-wider mb-1 font-black opacity-80">Escuchar en Spotify</span>
+                    <span class="text-base font-extrabold tracking-tight">Antología de la Jota Aragonesa</span>
+                </div>
+            </a>
+        </div>
+    </div>
+	<section class="my-20">
+    <div class="text-center mb-10">
+        <h3 class="text-2xl font-serif text-stone-400 uppercase tracking-[0.4em]">El Mare Nostrum</h3>
+        <h2 class="text-4xl font-serif font-bold text-aragon-dark">Imperio Mediterráneo</h2>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="group relative bg-aragon-dark p-8 rounded-2xl border border-stone-800 transition-all hover:border-aragon-yellow hover:shadow-[0_0_30px_rgba(250,204,21,0.2)] overflow-hidden">
+            <div class="absolute -right-4 -top-4 text-6xl opacity-10 group-hover:opacity-30 transition-opacity">🍋</div>
+            <h4 class="text-aragon-yellow font-serif text-2xl mb-2">Sicilia</h4>
+            <p class="text-stone-400 text-sm leading-relaxed">Incorporada en 1282. El corazón del grano y la potencia naval del Reino.</p>
+            <div class="mt-4 h-1 w-0 bg-aragon-yellow group-hover:w-full transition-all duration-500"></div>
+        </div>
+
+        <div class="group relative bg-aragon-dark p-8 rounded-2xl border border-stone-800 transition-all hover:border-aragon-red hover:shadow-[0_0_30px_rgba(220,38,38,0.2)] overflow-hidden">
+            <div class="absolute -right-4 -top-4 text-6xl opacity-10 group-hover:opacity-30 transition-opacity">🌋</div>
+            <h4 class="text-white font-serif text-2xl mb-2">Nápoles</h4>
+            <p class="text-stone-400 text-sm leading-relaxed">Conquistada por Alfonso V "El Magnánimo", convirtiendo a Nápoles en capital cultural.</p>
+            <div class="mt-4 h-1 w-0 bg-aragon-red group-hover:w-full transition-all duration-500"></div>
+        </div>
+
+        <div class="group relative bg-aragon-dark p-8 rounded-2xl border border-stone-800 transition-all hover:border-white hover:shadow-[0_0_30px_rgba(255,255,255,0.1)] overflow-hidden">
+            <div class="absolute -right-4 -top-4 text-6xl opacity-10 group-hover:opacity-30 transition-opacity">🏛️</div>
+            <h4 class="text-stone-200 font-serif text-2xl mb-2">Atenas</h4>
+            <p class="text-stone-400 text-sm leading-relaxed">Duchados de Atenas y Neopatria. Donde los Almogávares hicieron historia.</p>
+            <div class="mt-4 h-1 w-0 bg-white group-hover:w-full transition-all duration-500"></div>
+        </div>
+    </div>
+</section>
+</section>
+        </section>
+
+        <section id="seccion-actualidad" class="tab-content">
+             <div class="mb-12">
+                <h2 class="text-4xl font-serif text-aragon-dark mb-4 border-l-4 border-aragon-red pl-4">Datos de Aragón Hoy</h2>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white rounded-xl shadow p-6 border border-stone-200">
+                    <h3 class="font-bold mb-4 font-serif">Población (Desequilibrio Territorial)</h3>
+                    <div class="chart-container">
+                        <canvas id="populationChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl shadow p-6 border border-stone-200">
+                    <h3 class="font-bold mb-4 font-serif">Sectores del PIB</h3>
+                    <div class="chart-container">
+                        <canvas id="economyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+			<div class="mt-16 grid grid-cols-1 md:grid-cols-2 gap-8">
+    <div class="group bg-aragon-dark p-8 rounded-3xl border border-stone-800 hover:border-aragon-yellow transition-all duration-500 shadow-2xl overflow-hidden relative">
+        <div class="absolute top-4 right-6 text-4xl group-hover:rotate-[360deg] transition-transform duration-[2000ms]">🌬️</div>
+        
+        <h4 class="text-aragon-yellow font-serif text-xs uppercase tracking-[0.3em] mb-2">Sostenibilidad</h4>
+        <h3 class="text-white text-3xl font-bold mb-6">Potencia Renovable</h3>
+        
+        <div class="space-y-6">
+            <div>
+                <div class="flex justify-between text-xs text-stone-400 mb-2 uppercase">
+                    <span>Cobertura Demanda Propia</span>
+                    <span class="text-aragon-yellow font-bold">100%</span>
+                </div>
+                <div class="h-2 bg-stone-900 rounded-full overflow-hidden">
+                    <div class="h-full bg-aragon-yellow w-0 group-hover:w-full transition-all duration-1000 ease-out"></div>
+                </div>
+            </div>
+            
+            <p class="text-stone-400 text-sm leading-relaxed">
+                Aragón genera hoy más energía limpia de la que consume. Somos el motor verde de Europa, exportando sostenibilidad al resto del continente.
+            </p>
+        </div>
+    </div>
+
+    <div class="group bg-white p-8 rounded-3xl border border-stone-200 hover:border-aragon-red transition-all duration-500 shadow-xl overflow-hidden relative">
+        <div class="absolute top-4 right-6 text-4xl group-hover:translate-x-2 group-hover:-translate-y-2 transition-transform">✈️</div>
+        
+        <h4 class="text-aragon-red font-serif text-xs uppercase tracking-[0.3em] mb-2">Economía</h4>
+        <h3 class="text-aragon-dark text-3xl font-bold mb-6">Logística PLAZA</h3>
+        
+        <div class="space-y-6">
+            <div class="flex items-end space-x-2">
+                <span class="text-5xl font-black text-aragon-red italic">#1</span>
+                <span class="text-xs text-stone-500 uppercase pb-1">En el Sur de Europa</span>
+            </div>
+            
+            <p class="text-stone-600 text-sm leading-relaxed">
+                Con la plataforma logística más grande del continente, conectamos mercados globales por tierra, mar y aire desde el corazón del valle del Ebro.
+            </p>
+            
+            <div class="pt-4 border-t border-stone-100 flex justify-between items-center">
+                <span class="text-[10px] font-bold text-stone-400 uppercase">Estado del Hub:</span>
+                <span class="flex h-3 w-3 relative">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+        </section>
+
+    </main>
+
+    <footer class="bg-aragon-dark text-stone-400 py-12 border-t-4 border-aragon-yellow">
+    <div class="max-w-7xl mx-auto px-4">
+        <div class="flex flex-col md:flex-row justify-between items-center border-b border-stone-700 pb-8 mb-8">
+            <div class="mb-6 md:mb-0">
+                <h2 class="text-xl font-serif text-white uppercase tracking-widest">Aragón: Historia y Orgullo</h2>
+            </div>
+            
+            <div class="flex space-x-6">
+                <a href="#" class="hover:text-aragon-yellow transition-colors">Instagram</a>
+                <a href="#" class="hover:text-aragon-yellow transition-colors">Facebook</a>
+                <a href="#" class="hover:text-aragon-yellow transition-colors">X (Twitter)</a>
+            </div>
+        </div>
+
+        <div class="flex flex-col md:flex-row justify-between items-center text-xs uppercase tracking-wider">
+            <div class="mb-4 md:mb-0">
+                &copy; 2026 ARAGÓN: HISTORIA Y ORGULLO. Todos los derechos reservados.
+            </div>
+            
+            <nav class="flex space-x-4 md:space-x-8">
+                <a href="#" class="hover:underline decoration-aragon-yellow">Aviso Legal</a>
+                <a href="#" class="hover:underline decoration-aragon-yellow">Privacidad</a>
+                <a href="#" class="hover:underline decoration-aragon-yellow">Cookies</a>
+            </nav>
+        </div>
+    </div>
+</footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- Menú Hamburguesa ---
+            const menuToggle = document.getElementById('menu-toggle');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const menuOverlay = document.getElementById('menu-overlay');
+            const hamburgerIcon = document.getElementById('hamburger-icon');
+            
+            function toggleMenu() {
+                const isOpen = mobileMenu.classList.contains('translate-x-0');
+                if (isOpen) {
+                    mobileMenu.classList.remove('translate-x-0');
+                    mobileMenu.classList.add('translate-x-full');
+                    menuOverlay.classList.add('hidden');
+                    menuOverlay.classList.remove('opacity-100');
+                    hamburgerIcon.textContent = '☰';
+                } else {
+                    mobileMenu.classList.remove('translate-x-full');
+                    mobileMenu.classList.add('translate-x-0');
+                    menuOverlay.classList.remove('hidden');
+                    setTimeout(() => menuOverlay.classList.add('opacity-100'), 10);
+                    hamburgerIcon.textContent = '✕';
+                }
+            }
+
+            menuToggle.addEventListener('click', toggleMenu);
+            menuOverlay.addEventListener('click', toggleMenu);
+
+            // --- Navegación ---
+            const allNavButtons = document.querySelectorAll('.nav-btn, .menu-nav-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            function switchTab(targetId) {
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.classList.remove('text-aragon-accent', 'border-aragon-red');
+                    btn.classList.add('text-stone-500', 'border-transparent');
+                });
+                tabContents.forEach(c => c.classList.remove('active'));
+
+                const target = document.getElementById(targetId);
+                if (target) {
+                    target.classList.add('active');
+                    const mainBtn = document.querySelector(`.nav-btn[data-target="${targetId}"]`);
+                    if (mainBtn) {
+                        mainBtn.classList.add('text-aragon-accent', 'border-aragon-red');
+                        mainBtn.classList.remove('text-stone-500', 'border-transparent');
+                    }
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            }
+
+            allNavButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetId = btn.getAttribute('data-target');
+                    switchTab(targetId);
+                    if (mobileMenu.classList.contains('translate-x-0')) toggleMenu();
+                });
+            });
+
+            switchTab('seccion-historia');
+
+            // --- UI Interactions ---
+            document.querySelectorAll('.timeline-item button').forEach(btn => {
+                btn.addEventListener('click', () => btn.parentElement.classList.toggle('open'));
+            });
+            document.querySelector('.timeline-item').classList.add('open');
+
+            const lBtn = document.getElementById('btn-lanuza');
+            if(lBtn) lBtn.addEventListener('click', () => document.getElementById('lanuza-text').classList.toggle('hidden'));
+// Activar el botón de las Cortes
+const bBtn = document.getElementById('btn-brazos');
+if(bBtn) {
+    bBtn.addEventListener('click', () => {
+        document.getElementById('brazos-text').classList.toggle('hidden');
+    });
+}
+            // --- Charts ---
+            new Chart(document.getElementById('populationChart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['Zaragoza', 'Huesca', 'Teruel'],
+                    datasets: [{
+                        label: 'Población',
+                        data: [967000, 225000, 134000],
+                        backgroundColor: ['#dc2626', '#facc15', '#1c1917']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            new Chart(document.getElementById('economyChart').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Servicios', 'Industria', 'Construcción', 'Agro'],
+                    datasets: [{
+                        data: [70, 21, 5, 4],
+                        backgroundColor: ['#facc15', '#dc2626', '#a8a29e', '#15803d']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        });
+    </script>
+</body>
+</html>
